@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SST Checklist — Inspeção de Segurança do Trabalho</title>
+<meta name="description" content="Checklist interativo de inspeção de Segurança e Saúde do Trabalho baseado nas Normas Regulamentadoras (NRs).">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>SST <span>Checklist</span></h1>
+  <p>Inspeção de Segurança e Saúde do Trabalho baseada nas Normas Regulamentadoras</p>
+</header>
+
+<main>
+  <section class="painel">
+    <div class="campo">
+      <label for="empresa">Empresa / local inspecionado</label>
+      <input id="empresa" type="text" placeholder="Ex.: Galpão 3 — Linha de produção">
+    </div>
+    <div class="campo">
+      <label for="inspetor">Inspetor</label>
+      <input id="inspetor" type="text" placeholder="Seu nome">
+    </div>
+    <div class="progresso">
+      <div class="barra"><div id="barra-fill"></div></div>
+      <p id="progresso-texto">0 de 0 itens conformes</p>
+    </div>
+    <div class="acoes">
+      <button id="btn-relatorio" type="button">Gerar relatório</button>
+      <button id="btn-limpar" type="button" class="secundario">Limpar tudo</button>
+    </div>
+  </section>
+
+  <section id="checklist" aria-label="Itens de inspeção"></section>
+
+  <section id="relatorio" hidden>
+    <h2>Relatório de inspeção</h2>
+    <div id="relatorio-corpo"></div>
+    <button id="btn-imprimir" type="button">Imprimir / salvar PDF</button>
+  </section>
+</main>
+
+<footer>
+  <p>Feito por <a href="https://gabrielkott.github.io">Gabriel Kott</a> — Técnico em Segurança do Trabalho e estudante de Sistemas de Informação.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
