@@ -15,7 +15,7 @@ Checklist interativo de inspeção de **Segurança e Saúde do Trabalho (SST)** 
 ## Tecnologias
 
 - HTML5, CSS3 e JavaScript puro (sem frameworks)
-- Tema escuro com verde neon, responsivo e com estilos de impressão
+- Tema claro e profissional, responsivo e com estilos de impressão
 
 ## Como usar
 

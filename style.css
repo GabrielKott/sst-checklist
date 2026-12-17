@@ -1,12 +1,14 @@
 :root {
-  --bg: #1a1a1a;
-  --surface: #232323;
-  --border: #333;
-  --text: #f2f2f2;
-  --muted: #a8a8a8;
-  --accent: #39ff14;
-  --danger: #ff5252;
-  --warn: #ffb300;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --border: #dde3e8;
+  --text: #1c2733;
+  --muted: #64748b;
+  --primary: #0f5e8c;
+  --primary-dark: #0b4566;
+  --ok: #1e9e62;
+  --danger: #d64545;
+  --warn: #e8a13a;
 }
 
 * { box-sizing: border-box; }
@@ -20,20 +22,22 @@ body {
 }
 
 header {
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  color: #fff;
   text-align: center;
-  padding: 40px 20px 10px;
+  padding: 44px 20px 34px;
 }
 
 header h1 {
   margin: 0;
   font-size: 2.4rem;
-  letter-spacing: 1px;
-  font-weight: 300;
+  letter-spacing: 0.5px;
+  font-weight: 700;
 }
 
-header h1 span { color: var(--accent); font-weight: 700; }
+header h1 span { color: #ffd166; }
 
-header p { color: var(--muted); margin: 8px 0 0; }
+header p { color: #d7e6f0; margin: 8px 0 0; }
 
 main {
   max-width: 860px;
@@ -48,6 +52,7 @@ main {
   padding: 20px;
   display: grid;
   gap: 16px;
+  box-shadow: 0 2px 8px rgba(15, 40, 60, 0.06);
 }
 
 .campo label {
@@ -55,11 +60,12 @@ main {
   font-size: 0.85rem;
   color: var(--muted);
   margin-bottom: 6px;
+  font-weight: 600;
 }
 
 .campo input {
   width: 100%;
-  background: var(--bg);
+  background: #fff;
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text);
@@ -67,12 +73,11 @@ main {
   font-size: 1rem;
 }
 
-.campo input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.campo input:focus { outline: 2px solid var(--primary); border-color: transparent; }
 
 .barra {
   height: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: #e8edf1;
   border-radius: 999px;
   overflow: hidden;
 }
@@ -80,7 +85,7 @@ main {
 #barra-fill {
   height: 100%;
   width: 0;
-  background: var(--accent);
+  background: var(--ok);
   transition: width 0.3s ease;
 }
 
@@ -89,8 +94,8 @@ main {
 .acoes { display: flex; gap: 10px; flex-wrap: wrap; }
 
 button {
-  background: var(--accent);
-  color: #0a0a0a;
+  background: var(--primary);
+  color: #fff;
   border: none;
   border-radius: 8px;
   padding: 10px 18px;
@@ -100,12 +105,12 @@ button {
 }
 
 button.secundario {
-  background: transparent;
+  background: #fff;
   color: var(--muted);
   border: 1px solid var(--border);
 }
 
-button:hover { filter: brightness(1.1); }
+button:hover { filter: brightness(1.08); }
 
 .grupo {
   margin-top: 28px;
@@ -113,13 +118,14 @@ button:hover { filter: brightness(1.1); }
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 20px;
+  box-shadow: 0 2px 8px rgba(15, 40, 60, 0.06);
 }
 
 .grupo h2 {
   margin: 0 0 4px;
   font-size: 1.15rem;
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--primary-dark);
+  font-weight: 700;
 }
 
 .grupo .nr-desc { color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
@@ -140,24 +146,24 @@ button:hover { filter: brightness(1.1); }
 .opcoes button {
   padding: 6px 12px;
   font-size: 0.8rem;
-  background: var(--bg);
+  background: #fff;
   color: var(--muted);
   border: 1px solid var(--border);
 }
 
-.opcoes button.ativo-conforme { background: var(--accent); color: #0a0a0a; border-color: var(--accent); }
+.opcoes button.ativo-conforme { background: var(--ok); color: #fff; border-color: var(--ok); }
 .opcoes button.ativo-nao { background: var(--danger); color: #fff; border-color: var(--danger); }
-.opcoes button.ativo-na { background: var(--warn); color: #0a0a0a; border-color: var(--warn); }
+.opcoes button.ativo-na { background: var(--warn); color: #fff; border-color: var(--warn); }
 
 #relatorio {
   margin-top: 28px;
   background: var(--surface);
-  border: 1px solid var(--accent);
+  border: 2px solid var(--primary);
   border-radius: 12px;
   padding: 20px;
 }
 
-#relatorio h2 { color: var(--accent); margin-top: 0; }
+#relatorio h2 { color: var(--primary-dark); margin-top: 0; }
 
 #relatorio li { margin-bottom: 6px; }
 
@@ -168,11 +174,12 @@ footer {
   font-size: 0.9rem;
 }
 
-footer a { color: var(--accent); }
+footer a { color: var(--primary); }
 
 @media print {
-  body { background: #fff; color: #000; }
-  .painel, .grupo, #relatorio { background: #fff; border-color: #999; }
+  body { background: #fff; }
+  header { background: #fff; color: #000; padding: 10px; }
+  header p { color: #333; }
+  .painel, .grupo, #relatorio { box-shadow: none; }
   .acoes, #btn-imprimir, footer, .opcoes button { display: none; }
-  header h1 span, .grupo h2, #relatorio h2 { color: #000; }
 }
