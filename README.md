@@ -6,11 +6,14 @@ Checklist interativo de inspeção de **Segurança e Saúde do Trabalho (SST)** 
 
 ## Funcionalidades
 
-- Inspeção organizada por norma: **NR-1, NR-6, NR-12, NR-17, NR-23 e NR-24**
+- Inspeção organizada por norma: **NR-1, NR-6, NR-12, NR-17, NR-23, NR-24 e NR-35** (28 itens)
 - Cada item pode ser marcado como **Conforme**, **Não conforme** ou **N/A**
-- Barra de progresso de conformidade em tempo real
-- Respostas salvas automaticamente no navegador (localStorage)
-- **Relatório de inspeção** com lista de não conformidades, pronto para imprimir ou salvar em PDF
+- **Observação por não conformidade**: ao marcar um item como não conforme, um campo aparece para registrar o que foi encontrado, o responsável e o prazo de correção
+- **Filtro rápido** para ver só os itens pendentes ou só as não conformidades durante a inspeção
+- Barra de progresso de conformidade em tempo real e campo de data da inspeção
+- Respostas e observações salvas automaticamente no navegador (localStorage)
+- **Relatório de inspeção** com resumo por norma (conformes, não conformes, N/A e pendentes), lista de não conformidades com observações, pronto para imprimir/salvar em PDF ou **baixar em texto (.txt)**
+- Na impressão, cada item mostra o seu status (Conforme, Não conforme, N/A ou Pendente)
 
 ## Tecnologias
 
@@ -19,7 +22,7 @@ Checklist interativo de inspeção de **Segurança e Saúde do Trabalho (SST)** 
 
 ## Como usar
 
-Abra a [demo](https://gabrielkott.github.io/sst-checklist/), preencha o local e o inspetor, marque os itens durante a inspeção e gere o relatório ao final.
+Abra a [demo](https://gabrielkott.github.io/sst-checklist/), preencha o local, o inspetor e a data, marque os itens durante a inspeção (anote as observações nas não conformidades) e gere o relatório ao final.
 
 ## Autor
 

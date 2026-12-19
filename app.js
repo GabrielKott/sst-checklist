@@ -59,28 +59,68 @@ const GRUPOS = [
       "Vestiários com armários individuais",
     ],
   },
+  {
+    nr: "NR-35",
+    titulo: "Trabalho em altura",
+    itens: [
+      "Análise de Risco (AR) emitida antes do início da atividade",
+      "Permissão de Trabalho (PT) preenchida e assinada",
+      "Trabalhadores com capacitação de NR-35 válida e ASO com aptidão para altura",
+      "Sistema de proteção contra quedas inspecionado (cinto, talabarte e ponto de ancoragem)",
+    ],
+  },
 ];
+
+const ROTULOS = { conforme: "Conforme", nao: "Não conforme", na: "N/A" };
 
 const estado = JSON.parse(localStorage.getItem("sst-checklist") || "{}");
 estado.respostas = estado.respostas || {};
+estado.observacoes = estado.observacoes || {};
+
+let filtro = "todos"; // todos | pendentes | nao
 
 const checklistEl = document.getElementById("checklist");
 const barraFill = document.getElementById("barra-fill");
 const progressoTexto = document.getElementById("progresso-texto");
 const empresaEl = document.getElementById("empresa");
 const inspetorEl = document.getElementById("inspetor");
+const dataEl = document.getElementById("data");
 
 empresaEl.value = estado.empresa || "";
 inspetorEl.value = estado.inspetor || "";
+dataEl.value = estado.data || new Date().toISOString().slice(0, 10);
 
 function salvar() {
   estado.empresa = empresaEl.value;
   estado.inspetor = inspetorEl.value;
+  estado.data = dataEl.value;
   localStorage.setItem("sst-checklist", JSON.stringify(estado));
+}
+
+function escapar(texto) {
+  return String(texto)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 function totalItens() {
   return GRUPOS.reduce((soma, g) => soma + g.itens.length, 0);
+}
+
+function resumoPorGrupo() {
+  return GRUPOS.map((grupo, gi) => {
+    const r = { nr: grupo.nr, total: grupo.itens.length, conforme: 0, nao: 0, na: 0, pendente: 0 };
+    grupo.itens.forEach((_, ii) => {
+      const v = estado.respostas[`${gi}-${ii}`];
+      if (v === "conforme") r.conforme++;
+      else if (v === "nao") r.nao++;
+      else if (v === "na") r.na++;
+      else r.pendente++;
+    });
+    return r;
+  });
 }
 
 function atualizarProgresso() {
@@ -93,28 +133,39 @@ function atualizarProgresso() {
   progressoTexto.textContent = `${conformes} de ${total} itens conformes · ${respondidos} respondidos (${pct}%)`;
 }
 
+function itemVisivel(chave) {
+  const v = estado.respostas[chave];
+  if (filtro === "pendentes") return !v;
+  if (filtro === "nao") return v === "nao";
+  return true;
+}
+
 function renderizar() {
   checklistEl.innerHTML = "";
+  let algumVisivel = false;
   GRUPOS.forEach((grupo, gi) => {
+    const visiveis = grupo.itens.filter((_, ii) => itemVisivel(`${gi}-${ii}`));
+    if (!visiveis.length) return;
+    algumVisivel = true;
     const secao = document.createElement("div");
     secao.className = "grupo";
     secao.innerHTML = `<h2>${grupo.nr}</h2><p class="nr-desc">${grupo.titulo}</p>`;
     grupo.itens.forEach((texto, ii) => {
       const chave = `${gi}-${ii}`;
+      if (!itemVisivel(chave)) return;
       const item = document.createElement("div");
       item.className = "item";
+      const linha = document.createElement("div");
+      linha.className = "item-linha";
       const p = document.createElement("p");
       p.textContent = texto;
       const opcoes = document.createElement("div");
       opcoes.className = "opcoes";
-      [
-        ["conforme", "Conforme"],
-        ["nao", "Não conforme"],
-        ["na", "N/A"],
-      ].forEach(([valor, rotulo]) => {
+      Object.entries(ROTULOS).forEach(([valor, rotulo]) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = rotulo;
+        btn.setAttribute("aria-pressed", estado.respostas[chave] === valor ? "true" : "false");
         if (estado.respostas[chave] === valor) btn.className = `ativo-${valor}`;
         btn.addEventListener("click", () => {
           estado.respostas[chave] = valor;
@@ -123,42 +174,120 @@ function renderizar() {
         });
         opcoes.appendChild(btn);
       });
-      item.append(p, opcoes);
+      const statusImpresso = document.createElement("span");
+      statusImpresso.className = "status-impresso";
+      statusImpresso.textContent = ROTULOS[estado.respostas[chave]] || "Pendente";
+      linha.append(p, opcoes, statusImpresso);
+      item.appendChild(linha);
+      if (estado.respostas[chave] === "nao") {
+        const obs = document.createElement("textarea");
+        obs.className = "observacao";
+        obs.rows = 2;
+        obs.placeholder = "Observação: o que foi encontrado, responsável e prazo de correção";
+        obs.value = estado.observacoes[chave] || "";
+        obs.setAttribute("aria-label", `Observação sobre: ${texto}`);
+        obs.addEventListener("input", () => {
+          estado.observacoes[chave] = obs.value;
+          salvar();
+        });
+        item.appendChild(obs);
+      }
       secao.appendChild(item);
     });
     checklistEl.appendChild(secao);
   });
+  if (!algumVisivel) {
+    checklistEl.innerHTML = `<p class="vazio">Nenhum item neste filtro. 🎉</p>`;
+  }
   atualizarProgresso();
 }
 
-document.getElementById("btn-relatorio").addEventListener("click", () => {
+document.querySelectorAll("[data-filtro]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    filtro = btn.dataset.filtro;
+    document.querySelectorAll("[data-filtro]").forEach((b) =>
+      b.classList.toggle("ativo", b === btn)
+    );
+    renderizar();
+  });
+});
+
+function montarRelatorio() {
   const naoConformes = [];
   GRUPOS.forEach((grupo, gi) => {
     grupo.itens.forEach((texto, ii) => {
-      if (estado.respostas[`${gi}-${ii}`] === "nao") {
-        naoConformes.push(`${grupo.nr} — ${texto}`);
+      const chave = `${gi}-${ii}`;
+      if (estado.respostas[chave] === "nao") {
+        naoConformes.push({ nr: grupo.nr, texto, obs: (estado.observacoes[chave] || "").trim() });
       }
     });
   });
   const total = totalItens();
   const conformes = Object.values(estado.respostas).filter((r) => r === "conforme").length;
-  const data = new Date().toLocaleDateString("pt-BR");
+  const pendentes = total - Object.keys(estado.respostas).length;
+  const data = dataEl.value
+    ? new Date(dataEl.value + "T12:00:00").toLocaleDateString("pt-BR")
+    : new Date().toLocaleDateString("pt-BR");
+  return { naoConformes, total, conformes, pendentes, data, porGrupo: resumoPorGrupo() };
+}
+
+document.getElementById("btn-relatorio").addEventListener("click", () => {
+  const r = montarRelatorio();
+  const pct = r.total ? Math.round((r.conformes / r.total) * 100) : 0;
+  const linhasGrupo = r.porGrupo
+    .map((g) => `<tr><td>${g.nr}</td><td>${g.conforme}/${g.total}</td><td>${g.nao}</td><td>${g.na}</td><td>${g.pendente}</td></tr>`)
+    .join("");
   const corpo = document.getElementById("relatorio-corpo");
   corpo.innerHTML = `
-    <p><strong>Local:</strong> ${empresaEl.value || "não informado"}<br>
-    <strong>Inspetor:</strong> ${inspetorEl.value || "não informado"}<br>
-    <strong>Data:</strong> ${data}<br>
-    <strong>Conformidade:</strong> ${conformes} de ${total} itens (${Math.round((conformes / total) * 100)}%)</p>
-    <h3>Não conformidades encontradas (${naoConformes.length})</h3>
-    ${naoConformes.length
-      ? `<ul>${naoConformes.map((n) => `<li>${n}</li>`).join("")}</ul>`
+    <p><strong>Local:</strong> ${escapar(empresaEl.value || "não informado")}<br>
+    <strong>Inspetor:</strong> ${escapar(inspetorEl.value || "não informado")}<br>
+    <strong>Data:</strong> ${r.data}<br>
+    <strong>Conformidade:</strong> ${r.conformes} de ${r.total} itens (${pct}%) · ${r.pendentes} pendente(s)</p>
+    <h3>Resumo por norma</h3>
+    <table class="resumo">
+      <thead><tr><th>Norma</th><th>Conformes</th><th>Não conformes</th><th>N/A</th><th>Pendentes</th></tr></thead>
+      <tbody>${linhasGrupo}</tbody>
+    </table>
+    <h3>Não conformidades encontradas (${r.naoConformes.length})</h3>
+    ${r.naoConformes.length
+      ? `<ul>${r.naoConformes
+          .map((n) => `<li><strong>${n.nr}</strong> — ${escapar(n.texto)}${n.obs ? `<br><em>Observação:</em> ${escapar(n.obs)}` : ""}</li>`)
+          .join("")}</ul>`
       : "<p>Nenhuma não conformidade registrada. 🎉</p>"}`;
   document.getElementById("relatorio").hidden = false;
   document.getElementById("relatorio").scrollIntoView({ behavior: "smooth" });
 });
 
+document.getElementById("btn-baixar").addEventListener("click", () => {
+  const r = montarRelatorio();
+  const pct = r.total ? Math.round((r.conformes / r.total) * 100) : 0;
+  const linhas = [
+    "RELATÓRIO DE INSPEÇÃO — SST CHECKLIST",
+    `Local: ${empresaEl.value || "não informado"}`,
+    `Inspetor: ${inspetorEl.value || "não informado"}`,
+    `Data: ${r.data}`,
+    `Conformidade: ${r.conformes} de ${r.total} itens (${pct}%) · ${r.pendentes} pendente(s)`,
+    "",
+    "RESUMO POR NORMA",
+    ...r.porGrupo.map((g) => `${g.nr}: ${g.conforme}/${g.total} conformes, ${g.nao} não conforme(s), ${g.na} N/A, ${g.pendente} pendente(s)`),
+    "",
+    `NÃO CONFORMIDADES (${r.naoConformes.length})`,
+    ...(r.naoConformes.length
+      ? r.naoConformes.map((n, i) => `${i + 1}. ${n.nr} — ${n.texto}${n.obs ? `\n   Observação: ${n.obs}` : ""}`)
+      : ["Nenhuma não conformidade registrada."]),
+  ];
+  const blob = new Blob([linhas.join("\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `relatorio-sst-${dataEl.value || "inspeccao"}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
 document.getElementById("btn-limpar").addEventListener("click", () => {
   estado.respostas = {};
+  estado.observacoes = {};
   salvar();
   document.getElementById("relatorio").hidden = true;
   renderizar();
@@ -168,5 +297,6 @@ document.getElementById("btn-imprimir").addEventListener("click", () => window.p
 
 empresaEl.addEventListener("input", salvar);
 inspetorEl.addEventListener("input", salvar);
+dataEl.addEventListener("change", salvar);
 
 renderizar();
