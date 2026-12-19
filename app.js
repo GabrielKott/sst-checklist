@@ -130,7 +130,8 @@ function atualizarProgresso() {
   const total = totalItens();
   const pct = total ? Math.round((conformes / total) * 100) : 0;
   barraFill.style.width = pct + "%";
-  progressoTexto.textContent = `${conformes} de ${total} itens conformes · ${respondidos} respondidos (${pct}%)`;
+  const rotuloRespondidos = respondidos === 1 ? "respondido" : "respondidos";
+  progressoTexto.textContent = `${conformes} de ${total} itens conformes (${pct}%) · ${respondidos} ${rotuloRespondidos}`;
 }
 
 function itemVisivel(chave) {
@@ -288,6 +289,10 @@ document.getElementById("btn-baixar").addEventListener("click", () => {
 document.getElementById("btn-limpar").addEventListener("click", () => {
   estado.respostas = {};
   estado.observacoes = {};
+  filtro = "todos";
+  document.querySelectorAll("[data-filtro]").forEach((b) =>
+    b.classList.toggle("ativo", b.dataset.filtro === "todos")
+  );
   salvar();
   document.getElementById("relatorio").hidden = true;
   renderizar();
