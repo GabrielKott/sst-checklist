@@ -300,6 +300,107 @@ document.getElementById("btn-limpar").addEventListener("click", () => {
 
 document.getElementById("btn-imprimir").addEventListener("click", () => window.print());
 
+const mensagemEl = document.getElementById("mensagem");
+
+function mostrarMensagem(texto, tipo) {
+  mensagemEl.textContent = texto;
+  mensagemEl.className = `mensagem ${tipo}`;
+  mensagemEl.hidden = false;
+}
+
+function montarExportacao() {
+  salvar();
+  return {
+    versao: 1,
+    exportadoEm: new Date().toISOString(),
+    empresa: estado.empresa || "",
+    inspetor: estado.inspetor || "",
+    data: estado.data || "",
+    respostas: { ...estado.respostas },
+    observacoes: { ...estado.observacoes },
+  };
+}
+
+function validarDadosImportados(dados) {
+  if (!dados || typeof dados !== "object" || Array.isArray(dados)) return null;
+  const respostasBrutas = dados.respostas;
+  if (!respostasBrutas || typeof respostasBrutas !== "object" || Array.isArray(respostasBrutas)) return null;
+  const chavesValidas = new Set();
+  GRUPOS.forEach((grupo, gi) => grupo.itens.forEach((_, ii) => chavesValidas.add(`${gi}-${ii}`)));
+  const respostas = {};
+  let ignorados = 0;
+  Object.entries(respostasBrutas).forEach(([chave, valor]) => {
+    if (chavesValidas.has(chave) && Object.hasOwn(ROTULOS, valor)) respostas[chave] = valor;
+    else ignorados++;
+  });
+  const observacoes = {};
+  if (dados.observacoes && typeof dados.observacoes === "object" && !Array.isArray(dados.observacoes)) {
+    Object.entries(dados.observacoes).forEach(([chave, valor]) => {
+      if (chavesValidas.has(chave) && typeof valor === "string" && valor.trim()) {
+        observacoes[chave] = valor.slice(0, 2000);
+      }
+    });
+  }
+  const texto = (v) => (typeof v === "string" ? v.slice(0, 200) : "");
+  let data = "";
+  if (typeof dados.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dados.data)) {
+    const d = new Date(dados.data + "T12:00:00");
+    if (!Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === dados.data) data = dados.data;
+  }
+  return { empresa: texto(dados.empresa), inspetor: texto(dados.inspetor), data, respostas, observacoes, ignorados };
+}
+
+document.getElementById("btn-exportar").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(montarExportacao(), null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `inspecao-sst-${dataEl.value || "sem-data"}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  mostrarMensagem("Inspeção exportada em JSON. Guarde o arquivo para continuar depois ou em outro aparelho.", "sucesso");
+});
+
+const inputImportar = document.getElementById("input-importar");
+document.getElementById("btn-importar").addEventListener("click", () => inputImportar.click());
+
+inputImportar.addEventListener("change", async () => {
+  const arquivo = inputImportar.files && inputImportar.files[0];
+  inputImportar.value = "";
+  if (!arquivo) return;
+  let dados;
+  try {
+    dados = JSON.parse(await arquivo.text());
+  } catch {
+    mostrarMensagem("Arquivo inválido: não é um JSON legível. Exporte a inspeção por esta página e tente de novo.", "erro");
+    return;
+  }
+  const limpos = validarDadosImportados(dados);
+  if (!limpos) {
+    mostrarMensagem("Arquivo inválido: não parece uma inspeção exportada pelo SST Checklist.", "erro");
+    return;
+  }
+  if (Object.keys(estado.respostas).length && !confirm("Importar vai substituir as respostas atuais desta inspeção. Continuar?")) return;
+  estado.respostas = limpos.respostas;
+  estado.observacoes = limpos.observacoes;
+  empresaEl.value = limpos.empresa;
+  inspetorEl.value = limpos.inspetor;
+  dataEl.value = limpos.data || new Date().toISOString().slice(0, 10);
+  filtro = "todos";
+  document.querySelectorAll("[data-filtro]").forEach((b) =>
+    b.classList.toggle("ativo", b.dataset.filtro === "todos")
+  );
+  salvar();
+  document.getElementById("relatorio").hidden = true;
+  renderizar();
+  const n = Object.keys(limpos.respostas).length;
+  const rotulo = n === 1 ? "resposta importada" : "respostas importadas";
+  mostrarMensagem(
+    `Inspeção importada: ${n} ${rotulo}${limpos.ignorados ? ` (${limpos.ignorados} item(ns) inválido(s) ignorado(s))` : ""}.`,
+    "sucesso"
+  );
+});
+
 empresaEl.addEventListener("input", salvar);
 inspetorEl.addEventListener("input", salvar);
 dataEl.addEventListener("change", salvar);

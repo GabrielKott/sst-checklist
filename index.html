@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SST Checklist — Inspeção de Segurança do Trabalho</title>
 <meta name="description" content="Checklist interativo de inspeção de Segurança e Saúde do Trabalho baseado nas Normas Regulamentadoras (NRs).">
-<link rel="stylesheet" href="style.css?v=20261219">
+<link rel="stylesheet" href="style.css?v=20261221">
 </head>
 <body>
 <header>
@@ -38,8 +38,12 @@
     </div>
     <div class="acoes">
       <button id="btn-relatorio" type="button">Gerar relatório</button>
+      <button id="btn-exportar" type="button" class="secundario">Exportar inspeção (.json)</button>
+      <button id="btn-importar" type="button" class="secundario">Importar inspeção</button>
+      <input id="input-importar" type="file" accept=".json,application/json" hidden>
       <button id="btn-limpar" type="button" class="secundario">Limpar tudo</button>
     </div>
+    <p id="mensagem" class="mensagem" role="status" hidden></p>
   </section>
 
   <section id="checklist" aria-label="Itens de inspeção"></section>
@@ -58,6 +62,6 @@
   <p>Feito por <a href="https://gabrielkott.github.io">Gabriel Kott</a> — Técnico em Segurança do Trabalho e estudante de Sistemas de Informação.</p>
 </footer>
 
-<script src="app.js?v=20261219"></script>
+<script src="app.js?v=20261221"></script>
 </body>
 </html>
