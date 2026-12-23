@@ -8,11 +8,11 @@ Checklist interativo de inspeção de **Segurança e Saúde do Trabalho (SST)** 
 
 - Inspeção organizada por norma: **NR-1, NR-6, NR-12, NR-17, NR-23, NR-24 e NR-35** (28 itens)
 - Cada item pode ser marcado como **Conforme**, **Não conforme** ou **N/A**
-- **Observação por não conformidade**: ao marcar um item como não conforme, um campo aparece para registrar o que foi encontrado, o responsável e o prazo de correção
+- **Observação e gravidade por não conformidade**: ao marcar um item como não conforme, aparecem campos para registrar o que foi encontrado, o responsável e o prazo de correção, e classificar a **gravidade (leve, moderada ou grave)**; o relatório conta as não conformidades por gravidade e as lista da mais grave para a mais leve, para priorizar o plano de ação
 - **Filtro rápido** para ver só os itens pendentes ou só as não conformidades durante a inspeção
 - Barra de progresso de conformidade em tempo real e campo de data da inspeção
 - Respostas e observações salvas automaticamente no navegador (localStorage)
-- **Exportar/importar a inspeção em JSON**: backup das respostas e observações para continuar em outro aparelho ou guardar o registro da inspeção; a importação valida o arquivo, ignora itens inválidos e pede confirmação antes de substituir as respostas atuais
+- **Exportar/importar a inspeção em JSON**: backup das respostas, observações e gravidades para continuar em outro aparelho ou guardar o registro da inspeção; a importação valida o arquivo, ignora itens inválidos e pede confirmação antes de substituir as respostas atuais
 - **Relatório de inspeção** com resumo por norma (conformes, não conformes, N/A e pendentes), lista de não conformidades com observações, pronto para imprimir/salvar em PDF ou **baixar em texto (.txt)**
 - Na impressão, cada item mostra o seu status (Conforme, Não conforme, N/A ou Pendente)
 

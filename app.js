@@ -72,10 +72,13 @@ const GRUPOS = [
 ];
 
 const ROTULOS = { conforme: "Conforme", nao: "Não conforme", na: "N/A" };
+const GRAVIDADES = { leve: "Leve", moderada: "Moderada", grave: "Grave" };
+const ORDEM_GRAVIDADE = { grave: 0, moderada: 1, leve: 2 };
 
 const estado = JSON.parse(localStorage.getItem("sst-checklist") || "{}");
 estado.respostas = estado.respostas || {};
 estado.observacoes = estado.observacoes || {};
+estado.gravidades = estado.gravidades || {};
 
 let filtro = "todos"; // todos | pendentes | nao
 
@@ -181,6 +184,26 @@ function renderizar() {
       linha.append(p, opcoes, statusImpresso);
       item.appendChild(linha);
       if (estado.respostas[chave] === "nao") {
+        const linhaGravidade = document.createElement("div");
+        linhaGravidade.className = "gravidade";
+        const rotuloGravidade = document.createElement("label");
+        rotuloGravidade.textContent = "Gravidade:";
+        const selectGravidade = document.createElement("select");
+        selectGravidade.setAttribute("aria-label", `Gravidade da não conformidade: ${texto}`);
+        Object.entries(GRAVIDADES).forEach(([valor, rotulo]) => {
+          const opcao = document.createElement("option");
+          opcao.value = valor;
+          opcao.textContent = rotulo;
+          selectGravidade.appendChild(opcao);
+        });
+        selectGravidade.value = GRAVIDADES[estado.gravidades[chave]] ? estado.gravidades[chave] : "moderada";
+        selectGravidade.addEventListener("change", () => {
+          estado.gravidades[chave] = selectGravidade.value;
+          salvar();
+        });
+        rotuloGravidade.appendChild(selectGravidade);
+        linhaGravidade.appendChild(rotuloGravidade);
+        item.appendChild(linhaGravidade);
         const obs = document.createElement("textarea");
         obs.className = "observacao";
         obs.rows = 2;
@@ -219,7 +242,8 @@ function montarRelatorio() {
     grupo.itens.forEach((texto, ii) => {
       const chave = `${gi}-${ii}`;
       if (estado.respostas[chave] === "nao") {
-        naoConformes.push({ nr: grupo.nr, texto, obs: (estado.observacoes[chave] || "").trim() });
+        const gravidade = GRAVIDADES[estado.gravidades[chave]] ? estado.gravidades[chave] : "moderada";
+        naoConformes.push({ nr: grupo.nr, texto, obs: (estado.observacoes[chave] || "").trim(), gravidade });
       }
     });
   });
@@ -229,7 +253,10 @@ function montarRelatorio() {
   const data = dataEl.value
     ? new Date(dataEl.value + "T12:00:00").toLocaleDateString("pt-BR")
     : new Date().toLocaleDateString("pt-BR");
-  return { naoConformes, total, conformes, pendentes, data, porGrupo: resumoPorGrupo() };
+  naoConformes.sort((a, b) => ORDEM_GRAVIDADE[a.gravidade] - ORDEM_GRAVIDADE[b.gravidade]);
+  const porGravidade = { grave: 0, moderada: 0, leve: 0 };
+  naoConformes.forEach((n) => porGravidade[n.gravidade]++);
+  return { naoConformes, total, conformes, pendentes, data, porGrupo: resumoPorGrupo(), porGravidade };
 }
 
 document.getElementById("btn-relatorio").addEventListener("click", () => {
@@ -250,9 +277,10 @@ document.getElementById("btn-relatorio").addEventListener("click", () => {
       <tbody>${linhasGrupo}</tbody>
     </table>
     <h3>Não conformidades encontradas (${r.naoConformes.length})</h3>
+    ${r.naoConformes.length ? `<p><strong>Por gravidade:</strong> ${r.porGravidade.grave} grave(s) · ${r.porGravidade.moderada} moderada(s) · ${r.porGravidade.leve} leve(s) — listadas da mais grave para a mais leve.</p>` : ""}
     ${r.naoConformes.length
       ? `<ul>${r.naoConformes
-          .map((n) => `<li><strong>${n.nr}</strong> — ${escapar(n.texto)}${n.obs ? `<br><em>Observação:</em> ${escapar(n.obs)}` : ""}</li>`)
+          .map((n) => `<li><strong>${n.nr}</strong> [${GRAVIDADES[n.gravidade]}] — ${escapar(n.texto)}${n.obs ? `<br><em>Observação:</em> ${escapar(n.obs)}` : ""}</li>`)
           .join("")}</ul>`
       : "<p>Nenhuma não conformidade registrada. 🎉</p>"}`;
   document.getElementById("relatorio").hidden = false;
@@ -272,9 +300,9 @@ document.getElementById("btn-baixar").addEventListener("click", () => {
     "RESUMO POR NORMA",
     ...r.porGrupo.map((g) => `${g.nr}: ${g.conforme}/${g.total} conformes, ${g.nao} não conforme(s), ${g.na} N/A, ${g.pendente} pendente(s)`),
     "",
-    `NÃO CONFORMIDADES (${r.naoConformes.length})`,
+    `NÃO CONFORMIDADES (${r.naoConformes.length}) — ${r.porGravidade.grave} grave(s), ${r.porGravidade.moderada} moderada(s), ${r.porGravidade.leve} leve(s)`,
     ...(r.naoConformes.length
-      ? r.naoConformes.map((n, i) => `${i + 1}. ${n.nr} — ${n.texto}${n.obs ? `\n   Observação: ${n.obs}` : ""}`)
+      ? r.naoConformes.map((n, i) => `${i + 1}. ${n.nr} [${GRAVIDADES[n.gravidade]}] — ${n.texto}${n.obs ? `\n   Observação: ${n.obs}` : ""}`)
       : ["Nenhuma não conformidade registrada."]),
   ];
   const blob = new Blob([linhas.join("\n")], { type: "text/plain;charset=utf-8" });
@@ -289,6 +317,7 @@ document.getElementById("btn-baixar").addEventListener("click", () => {
 document.getElementById("btn-limpar").addEventListener("click", () => {
   estado.respostas = {};
   estado.observacoes = {};
+  estado.gravidades = {};
   filtro = "todos";
   document.querySelectorAll("[data-filtro]").forEach((b) =>
     b.classList.toggle("ativo", b.dataset.filtro === "todos")
@@ -318,6 +347,7 @@ function montarExportacao() {
     data: estado.data || "",
     respostas: { ...estado.respostas },
     observacoes: { ...estado.observacoes },
+    gravidades: { ...estado.gravidades },
   };
 }
 
@@ -341,13 +371,19 @@ function validarDadosImportados(dados) {
       }
     });
   }
+  const gravidades = {};
+  if (dados.gravidades && typeof dados.gravidades === "object" && !Array.isArray(dados.gravidades)) {
+    Object.entries(dados.gravidades).forEach(([chave, valor]) => {
+      if (chavesValidas.has(chave) && Object.hasOwn(GRAVIDADES, valor)) gravidades[chave] = valor;
+    });
+  }
   const texto = (v) => (typeof v === "string" ? v.slice(0, 200) : "");
   let data = "";
   if (typeof dados.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dados.data)) {
     const d = new Date(dados.data + "T12:00:00");
     if (!Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === dados.data) data = dados.data;
   }
-  return { empresa: texto(dados.empresa), inspetor: texto(dados.inspetor), data, respostas, observacoes, ignorados };
+  return { empresa: texto(dados.empresa), inspetor: texto(dados.inspetor), data, respostas, observacoes, gravidades, ignorados };
 }
 
 document.getElementById("btn-exportar").addEventListener("click", () => {
@@ -383,6 +419,7 @@ inputImportar.addEventListener("change", async () => {
   if (Object.keys(estado.respostas).length && !confirm("Importar vai substituir as respostas atuais desta inspeção. Continuar?")) return;
   estado.respostas = limpos.respostas;
   estado.observacoes = limpos.observacoes;
+  estado.gravidades = limpos.gravidades;
   empresaEl.value = limpos.empresa;
   inspetorEl.value = limpos.inspetor;
   dataEl.value = limpos.data || new Date().toISOString().slice(0, 10);
