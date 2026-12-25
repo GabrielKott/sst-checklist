@@ -198,6 +198,27 @@ button:hover { filter: brightness(1.08); }
 }
 .gravidade select:focus { outline: 2px solid var(--warn); border-color: transparent; }
 
+.plano-acao {
+  margin-top: 8px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.plano-acao input {
+  margin-left: 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 6px 8px;
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+.plano-acao input:focus { outline: 2px solid var(--warn); border-color: transparent; }
+
 .status-impresso { display: none; }
 
 .vazio {
@@ -266,7 +287,7 @@ footer a { color: var(--primary); }
   header { background: #fff; color: #000; padding: 10px; }
   header p { color: #333; }
   .painel, .grupo, #relatorio { box-shadow: none; }
-  .acoes, .filtros, #btn-imprimir, #btn-baixar, footer, .opcoes, .mensagem, .gravidade { display: none; }
+  .acoes, .filtros, #btn-imprimir, #btn-baixar, footer, .opcoes, .mensagem, .gravidade, .plano-acao { display: none; }
   .status-impresso {
     display: inline-block;
     font-size: 0.8rem;
