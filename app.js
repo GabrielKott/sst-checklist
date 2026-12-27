@@ -81,6 +81,7 @@ estado.observacoes = estado.observacoes || {};
 estado.gravidades = estado.gravidades || {};
 estado.responsaveis = estado.responsaveis || {};
 estado.prazos = estado.prazos || {};
+estado.concluidas = estado.concluidas || {};
 
 let filtro = "todos"; // todos | pendentes | nao
 
@@ -247,7 +248,18 @@ function renderizar() {
           salvar();
         });
         rotuloPrazo.appendChild(inputPrazo);
-        linhaPlano.append(rotuloResponsavel, rotuloPrazo);
+        const rotuloConcluida = document.createElement("label");
+        const inputConcluida = document.createElement("input");
+        inputConcluida.type = "checkbox";
+        inputConcluida.checked = estado.concluidas[chave] === true;
+        inputConcluida.setAttribute("aria-label", `Correção concluída: ${texto}`);
+        inputConcluida.addEventListener("change", () => {
+          if (inputConcluida.checked) estado.concluidas[chave] = true;
+          else delete estado.concluidas[chave];
+          salvar();
+        });
+        rotuloConcluida.append(inputConcluida, " Correção concluída");
+        linhaPlano.append(rotuloResponsavel, rotuloPrazo, rotuloConcluida);
         item.appendChild(linhaPlano);
         const obs = document.createElement("textarea");
         obs.className = "observacao";
@@ -296,7 +308,8 @@ function montarRelatorio() {
           gravidade,
           responsavel: (estado.responsaveis[chave] || "").trim(),
           prazo,
-          vencido: prazoVencido(prazo),
+          concluida: estado.concluidas[chave] === true,
+          vencido: estado.concluidas[chave] !== true && prazoVencido(prazo),
         });
       }
     });
@@ -311,8 +324,9 @@ function montarRelatorio() {
   const porGravidade = { grave: 0, moderada: 0, leve: 0 };
   naoConformes.forEach((n) => porGravidade[n.gravidade]++);
   const vencidas = naoConformes.filter((n) => n.vencido).length;
-  const semPrazo = naoConformes.filter((n) => !n.prazo).length;
-  return { naoConformes, total, conformes, pendentes, data, porGrupo: resumoPorGrupo(), porGravidade, vencidas, semPrazo };
+  const semPrazo = naoConformes.filter((n) => !n.prazo && !n.concluida).length;
+  const concluidas = naoConformes.filter((n) => n.concluida).length;
+  return { naoConformes, total, conformes, pendentes, data, porGrupo: resumoPorGrupo(), porGravidade, vencidas, semPrazo, concluidas };
 }
 
 document.getElementById("btn-relatorio").addEventListener("click", () => {
@@ -333,10 +347,10 @@ document.getElementById("btn-relatorio").addEventListener("click", () => {
       <tbody>${linhasGrupo}</tbody>
     </table>
     <h3>Não conformidades encontradas (${r.naoConformes.length})</h3>
-    ${r.naoConformes.length ? `<p><strong>Por gravidade:</strong> ${r.porGravidade.grave} grave(s) · ${r.porGravidade.moderada} moderada(s) · ${r.porGravidade.leve} leve(s) — listadas da mais grave para a mais leve.<br><strong>Plano de ação:</strong> ${r.vencidas} com prazo vencido · ${r.semPrazo} sem prazo definido.</p>` : ""}
+    ${r.naoConformes.length ? `<p><strong>Por gravidade:</strong> ${r.porGravidade.grave} grave(s) · ${r.porGravidade.moderada} moderada(s) · ${r.porGravidade.leve} leve(s) — listadas da mais grave para a mais leve.<br><strong>Plano de ação:</strong> ${r.concluidas} correção(ões) concluída(s) · ${r.vencidas} com prazo vencido · ${r.semPrazo} sem prazo definido.</p>` : ""}
     ${r.naoConformes.length
       ? `<ul>${r.naoConformes
-          .map((n) => `<li><strong>${n.nr}</strong> [${GRAVIDADES[n.gravidade]}] — ${escapar(n.texto)}${n.responsavel ? `<br><em>Responsável:</em> ${escapar(n.responsavel)}` : ""}${n.prazo ? `<br><em>Prazo:</em> ${formatarData(n.prazo)}${n.vencido ? " <strong>(vencido)</strong>" : ""}` : ""}${n.obs ? `<br><em>Observação:</em> ${escapar(n.obs)}` : ""}</li>`)
+          .map((n) => `<li><strong>${n.nr}</strong> [${GRAVIDADES[n.gravidade]}] — ${escapar(n.texto)}${n.responsavel ? `<br><em>Responsável:</em> ${escapar(n.responsavel)}` : ""}${n.prazo ? `<br><em>Prazo:</em> ${formatarData(n.prazo)}${n.vencido ? " <strong>(vencido)</strong>" : ""}` : ""}${n.concluida ? `<br><em>Correção concluída.</em>` : ""}${n.obs ? `<br><em>Observação:</em> ${escapar(n.obs)}` : ""}</li>`)
           .join("")}</ul>`
       : "<p>Nenhuma não conformidade registrada. 🎉</p>"}`;
   document.getElementById("relatorio").hidden = false;
@@ -356,9 +370,9 @@ document.getElementById("btn-baixar").addEventListener("click", () => {
     "RESUMO POR NORMA",
     ...r.porGrupo.map((g) => `${g.nr}: ${g.conforme}/${g.total} conformes, ${g.nao} não conforme(s), ${g.na} N/A, ${g.pendente} pendente(s)`),
     "",
-    `NÃO CONFORMIDADES (${r.naoConformes.length}) — ${r.porGravidade.grave} grave(s), ${r.porGravidade.moderada} moderada(s), ${r.porGravidade.leve} leve(s); ${r.vencidas} com prazo vencido, ${r.semPrazo} sem prazo definido`,
+    `NÃO CONFORMIDADES (${r.naoConformes.length}) — ${r.porGravidade.grave} grave(s), ${r.porGravidade.moderada} moderada(s), ${r.porGravidade.leve} leve(s); ${r.concluidas} correção(ões) concluída(s), ${r.vencidas} com prazo vencido, ${r.semPrazo} sem prazo definido`,
     ...(r.naoConformes.length
-      ? r.naoConformes.map((n, i) => `${i + 1}. ${n.nr} [${GRAVIDADES[n.gravidade]}] — ${n.texto}${n.responsavel ? `\n   Responsável: ${n.responsavel}` : ""}${n.prazo ? `\n   Prazo: ${formatarData(n.prazo)}${n.vencido ? " (vencido)" : ""}` : ""}${n.obs ? `\n   Observação: ${n.obs}` : ""}`)
+      ? r.naoConformes.map((n, i) => `${i + 1}. ${n.nr} [${GRAVIDADES[n.gravidade]}] — ${n.texto}${n.responsavel ? `\n   Responsável: ${n.responsavel}` : ""}${n.prazo ? `\n   Prazo: ${formatarData(n.prazo)}${n.vencido ? " (vencido)" : ""}` : ""}${n.concluida ? "\n   Correção concluída." : ""}${n.obs ? `\n   Observação: ${n.obs}` : ""}`)
       : ["Nenhuma não conformidade registrada."]),
   ];
   const blob = new Blob([linhas.join("\n")], { type: "text/plain;charset=utf-8" });
@@ -376,6 +390,7 @@ document.getElementById("btn-limpar").addEventListener("click", () => {
   estado.gravidades = {};
   estado.responsaveis = {};
   estado.prazos = {};
+  estado.concluidas = {};
   filtro = "todos";
   document.querySelectorAll("[data-filtro]").forEach((b) =>
     b.classList.toggle("ativo", b.dataset.filtro === "todos")
@@ -408,6 +423,7 @@ function montarExportacao() {
     gravidades: { ...estado.gravidades },
     responsaveis: { ...estado.responsaveis },
     prazos: { ...estado.prazos },
+    concluidas: { ...estado.concluidas },
   };
 }
 
@@ -451,13 +467,19 @@ function validarDadosImportados(dados) {
       if (chavesValidas.has(chave) && dataValida(valor)) prazos[chave] = valor;
     });
   }
+  const concluidas = {};
+  if (dados.concluidas && typeof dados.concluidas === "object" && !Array.isArray(dados.concluidas)) {
+    Object.entries(dados.concluidas).forEach(([chave, valor]) => {
+      if (chavesValidas.has(chave) && valor === true) concluidas[chave] = true;
+    });
+  }
   const texto = (v) => (typeof v === "string" ? v.slice(0, 200) : "");
   let data = "";
   if (typeof dados.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dados.data)) {
     const d = new Date(dados.data + "T12:00:00");
     if (!Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === dados.data) data = dados.data;
   }
-  return { empresa: texto(dados.empresa), inspetor: texto(dados.inspetor), data, respostas, observacoes, gravidades, responsaveis, prazos, ignorados };
+  return { empresa: texto(dados.empresa), inspetor: texto(dados.inspetor), data, respostas, observacoes, gravidades, responsaveis, prazos, concluidas, ignorados };
 }
 
 document.getElementById("btn-exportar").addEventListener("click", () => {
@@ -496,6 +518,7 @@ inputImportar.addEventListener("change", async () => {
   estado.gravidades = limpos.gravidades;
   estado.responsaveis = limpos.responsaveis;
   estado.prazos = limpos.prazos;
+  estado.concluidas = limpos.concluidas;
   empresaEl.value = limpos.empresa;
   inspetorEl.value = limpos.inspetor;
   dataEl.value = limpos.data || new Date().toISOString().slice(0, 10);

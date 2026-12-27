@@ -8,11 +8,11 @@ Checklist interativo de inspeção de **Segurança e Saúde do Trabalho (SST)** 
 
 - Inspeção organizada por norma: **NR-1, NR-6, NR-12, NR-17, NR-23, NR-24 e NR-35** (28 itens)
 - Cada item pode ser marcado como **Conforme**, **Não conforme** ou **N/A**
-- **Observação e gravidade por não conformidade**: ao marcar um item como não conforme, aparecem campos para registrar o que foi encontrado, classificar a **gravidade (leve, moderada ou grave)** e montar o **plano de ação com responsável e prazo de correção**; o relatório conta as não conformidades por gravidade, lista da mais grave para a mais leve e sinaliza **prazos vencidos** e itens sem prazo definido
+- **Observação e gravidade por não conformidade**: ao marcar um item como não conforme, aparecem campos para registrar o que foi encontrado, classificar a **gravidade (leve, moderada ou grave)** e montar o **plano de ação com responsável, prazo de correção e marcação de correção concluída**; o relatório conta as não conformidades por gravidade, lista da mais grave para a mais leve, conta as **correções concluídas** e sinaliza **prazos vencidos** (correção concluída não conta como vencida) e itens sem prazo definido
 - **Filtro rápido** para ver só os itens pendentes ou só as não conformidades durante a inspeção
 - Barra de progresso de conformidade em tempo real e campo de data da inspeção
 - Respostas e observações salvas automaticamente no navegador (localStorage)
-- **Exportar/importar a inspeção em JSON**: backup das respostas, observações, gravidades, responsáveis e prazos para continuar em outro aparelho ou guardar o registro da inspeção; a importação valida o arquivo, ignora itens inválidos e pede confirmação antes de substituir as respostas atuais
+- **Exportar/importar a inspeção em JSON**: backup das respostas, observações, gravidades, responsáveis, prazos e correções concluídas para continuar em outro aparelho ou guardar o registro da inspeção; a importação valida o arquivo, ignora itens inválidos e pede confirmação antes de substituir as respostas atuais
 - **Relatório de inspeção** com resumo por norma (conformes, não conformes, N/A e pendentes), lista de não conformidades com observações, pronto para imprimir/salvar em PDF ou **baixar em texto (.txt)**
 - Na impressão, cada item mostra o seu status (Conforme, Não conforme, N/A ou Pendente)
 
