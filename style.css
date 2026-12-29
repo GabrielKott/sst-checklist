@@ -287,7 +287,7 @@ footer a { color: var(--primary); }
   header { background: #fff; color: #000; padding: 10px; }
   header p { color: #333; }
   .painel, .grupo, #relatorio { box-shadow: none; }
-  .acoes, .filtros, #btn-imprimir, #btn-baixar, footer, .opcoes, .mensagem, .gravidade, .plano-acao { display: none; }
+  .acoes, .filtros, .campo-busca, #btn-imprimir, #btn-baixar, footer, .opcoes, .mensagem, .gravidade, .plano-acao { display: none; }
   .status-impresso {
     display: inline-block;
     font-size: 0.8rem;

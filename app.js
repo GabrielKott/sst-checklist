@@ -84,6 +84,7 @@ estado.prazos = estado.prazos || {};
 estado.concluidas = estado.concluidas || {};
 
 let filtro = "todos"; // todos | pendentes | nao
+let busca = "";
 
 const checklistEl = document.getElementById("checklist");
 const barraFill = document.getElementById("barra-fill");
@@ -91,6 +92,7 @@ const progressoTexto = document.getElementById("progresso-texto");
 const empresaEl = document.getElementById("empresa");
 const inspetorEl = document.getElementById("inspetor");
 const dataEl = document.getElementById("data");
+const buscaEl = document.getElementById("busca");
 
 empresaEl.value = estado.empresa || "";
 inspetorEl.value = estado.inspetor || "";
@@ -154,18 +156,25 @@ function atualizarProgresso() {
   progressoTexto.textContent = `${conformes} de ${total} itens conformes (${pct}%) · ${respondidos} ${rotuloRespondidos}`;
 }
 
-function itemVisivel(chave) {
+function normalizar(texto) {
+  return String(texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function itemVisivel(chave, grupo, texto) {
   const v = estado.respostas[chave];
-  if (filtro === "pendentes") return !v;
-  if (filtro === "nao") return v === "nao";
-  return true;
+  if (filtro === "pendentes" && v) return false;
+  if (filtro === "nao" && v !== "nao") return false;
+  const termos = normalizar(busca).split(/\s+/).filter(Boolean);
+  if (!termos.length) return true;
+  const alvo = normalizar(`${grupo.nr} ${grupo.titulo} ${texto}`);
+  return termos.every((termo) => alvo.includes(termo));
 }
 
 function renderizar() {
   checklistEl.innerHTML = "";
   let algumVisivel = false;
   GRUPOS.forEach((grupo, gi) => {
-    const visiveis = grupo.itens.filter((_, ii) => itemVisivel(`${gi}-${ii}`));
+    const visiveis = grupo.itens.filter((texto, ii) => itemVisivel(`${gi}-${ii}`, grupo, texto));
     if (!visiveis.length) return;
     algumVisivel = true;
     const secao = document.createElement("div");
@@ -173,7 +182,7 @@ function renderizar() {
     secao.innerHTML = `<h2>${grupo.nr}</h2><p class="nr-desc">${grupo.titulo}</p>`;
     grupo.itens.forEach((texto, ii) => {
       const chave = `${gi}-${ii}`;
-      if (!itemVisivel(chave)) return;
+      if (!itemVisivel(chave, grupo, texto)) return;
       const item = document.createElement("div");
       item.className = "item";
       const linha = document.createElement("div");
@@ -278,7 +287,7 @@ function renderizar() {
     checklistEl.appendChild(secao);
   });
   if (!algumVisivel) {
-    checklistEl.innerHTML = `<p class="vazio">Nenhum item neste filtro. 🎉</p>`;
+    checklistEl.innerHTML = `<p class="vazio">${busca.trim() ? `Nenhum item encontrado para &quot;${escapar(busca.trim())}&quot; neste filtro.` : "Nenhum item neste filtro. 🎉"}</p>`;
   }
   atualizarProgresso();
 }
@@ -392,6 +401,8 @@ document.getElementById("btn-limpar").addEventListener("click", () => {
   estado.prazos = {};
   estado.concluidas = {};
   filtro = "todos";
+  busca = "";
+  buscaEl.value = "";
   document.querySelectorAll("[data-filtro]").forEach((b) =>
     b.classList.toggle("ativo", b.dataset.filtro === "todos")
   );
@@ -523,6 +534,8 @@ inputImportar.addEventListener("change", async () => {
   inspetorEl.value = limpos.inspetor;
   dataEl.value = limpos.data || new Date().toISOString().slice(0, 10);
   filtro = "todos";
+  busca = "";
+  buscaEl.value = "";
   document.querySelectorAll("[data-filtro]").forEach((b) =>
     b.classList.toggle("ativo", b.dataset.filtro === "todos")
   );
@@ -537,6 +550,10 @@ inputImportar.addEventListener("change", async () => {
   );
 });
 
+buscaEl.addEventListener("input", () => {
+  busca = buscaEl.value;
+  renderizar();
+});
 empresaEl.addEventListener("input", salvar);
 inspetorEl.addEventListener("input", salvar);
 dataEl.addEventListener("change", salvar);

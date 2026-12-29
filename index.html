@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SST Checklist — Inspeção de Segurança do Trabalho</title>
 <meta name="description" content="Checklist interativo de inspeção de Segurança e Saúde do Trabalho baseado nas Normas Regulamentadoras (NRs).">
-<link rel="stylesheet" href="style.css?v=20261227">
+<link rel="stylesheet" href="style.css?v=20261229">
 </head>
 <body>
 <header>
@@ -30,6 +30,10 @@
     <div class="progresso">
       <div class="barra"><div id="barra-fill"></div></div>
       <p id="progresso-texto">0 de 0 itens conformes</p>
+    </div>
+    <div class="campo campo-busca">
+      <label for="busca">Buscar item</label>
+      <input id="busca" type="search" placeholder="Ex.: extintor, EPI, NR-35">
     </div>
     <div class="filtros" role="group" aria-label="Filtrar itens">
       <button type="button" data-filtro="todos" class="ativo">Todos</button>
@@ -62,6 +66,6 @@
   <p>Feito por <a href="https://gabrielkott.github.io">Gabriel Kott</a> — Técnico em Segurança do Trabalho e estudante de Sistemas de Informação.</p>
 </footer>
 
-<script src="app.js?v=20261227"></script>
+<script src="app.js?v=20261229"></script>
 </body>
 </html>
