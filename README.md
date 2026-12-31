@@ -13,7 +13,7 @@ Checklist interativo de inspeção de **Segurança e Saúde do Trabalho (SST)** 
 - Barra de progresso de conformidade em tempo real e campo de data da inspeção
 - Respostas e observações salvas automaticamente no navegador (localStorage)
 - **Exportar/importar a inspeção em JSON**: backup das respostas, observações, gravidades, responsáveis, prazos e correções concluídas para continuar em outro aparelho ou guardar o registro da inspeção; a importação valida o arquivo, ignora itens inválidos e pede confirmação antes de substituir as respostas atuais
-- **Relatório de inspeção** com resumo por norma (conformes, não conformes, N/A e pendentes), lista de não conformidades com observações, pronto para imprimir/salvar em PDF ou **baixar em texto (.txt)**
+- **Relatório de inspeção** com resumo por norma (conformes, não conformes, N/A e pendentes), lista de não conformidades com observações, pronto para imprimir/salvar em PDF, **baixar em texto (.txt)** ou exportar o **plano de ação em CSV** (norma, item, gravidade, responsável, prazo, situação e observação, pronto para planilha)
 - Na impressão, cada item mostra o seu status (Conforme, Não conforme, N/A ou Pendente)
 
 ## Tecnologias

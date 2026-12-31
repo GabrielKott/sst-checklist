@@ -393,6 +393,38 @@ document.getElementById("btn-baixar").addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
+function escaparCsv(valor) {
+  const texto = String(valor ?? "");
+  return /[;"\r\n]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
+}
+
+function situacaoPlano(n) {
+  if (n.concluida) return "Concluída";
+  if (n.vencido) return "Vencida";
+  return n.prazo ? "Em aberto" : "Sem prazo";
+}
+
+function montarCsvPlanoAcao(naoConformes) {
+  const cabecalho = ["Norma", "Item", "Gravidade", "Responsável", "Prazo", "Situação", "Observação"];
+  const linhas = naoConformes.map((n) =>
+    [n.nr, n.texto, GRAVIDADES[n.gravidade] || n.gravidade, n.responsavel || "", n.prazo ? formatarData(n.prazo) : "", situacaoPlano(n), n.obs || ""]
+      .map(escaparCsv)
+      .join(";")
+  );
+  return [cabecalho.join(";"), ...linhas].join("\r\n");
+}
+
+document.getElementById("btn-csv").addEventListener("click", () => {
+  const r = montarRelatorio();
+  const blob = new Blob(["\uFEFF" + montarCsvPlanoAcao(r.naoConformes)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `plano-de-acao-sst-${dataEl.value || "inspecao"}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
 document.getElementById("btn-limpar").addEventListener("click", () => {
   estado.respostas = {};
   estado.observacoes = {};
