@@ -127,6 +127,19 @@ function prazoVencido(prazo, hoje = new Date().toISOString().slice(0, 10)) {
   return dataValida(prazo) && prazo < hoje;
 }
 
+function diasAtePrazo(prazo, hoje = new Date().toISOString().slice(0, 10)) {
+  if (!dataValida(prazo) || !dataValida(hoje)) return null;
+  const ms = new Date(prazo + "T12:00:00Z") - new Date(hoje + "T12:00:00Z");
+  return Math.round(ms / 86400000);
+}
+
+function rotuloPrazoProximo(n) {
+  if (!n.proximo) return "";
+  if (n.diasAtePrazo === 0) return "vence hoje";
+  if (n.diasAtePrazo === 1) return "vence amanhã";
+  return `vence em ${n.diasAtePrazo} dias`;
+}
+
 function totalItens() {
   return GRUPOS.reduce((soma, g) => soma + g.itens.length, 0);
 }
@@ -319,7 +332,11 @@ function montarRelatorio() {
           prazo,
           concluida: estado.concluidas[chave] === true,
           vencido: estado.concluidas[chave] !== true && prazoVencido(prazo),
+          diasAtePrazo: diasAtePrazo(prazo),
         });
+        const item = naoConformes[naoConformes.length - 1];
+        item.proximo =
+          !item.concluida && item.diasAtePrazo !== null && item.diasAtePrazo >= 0 && item.diasAtePrazo <= 7;
       }
     });
   });
@@ -333,9 +350,10 @@ function montarRelatorio() {
   const porGravidade = { grave: 0, moderada: 0, leve: 0 };
   naoConformes.forEach((n) => porGravidade[n.gravidade]++);
   const vencidas = naoConformes.filter((n) => n.vencido).length;
+  const vencemEm7Dias = naoConformes.filter((n) => n.proximo).length;
   const semPrazo = naoConformes.filter((n) => !n.prazo && !n.concluida).length;
   const concluidas = naoConformes.filter((n) => n.concluida).length;
-  return { naoConformes, total, conformes, pendentes, data, porGrupo: resumoPorGrupo(), porGravidade, vencidas, semPrazo, concluidas };
+  return { naoConformes, total, conformes, pendentes, data, porGrupo: resumoPorGrupo(), porGravidade, vencidas, vencemEm7Dias, semPrazo, concluidas };
 }
 
 document.getElementById("btn-relatorio").addEventListener("click", () => {
@@ -356,10 +374,10 @@ document.getElementById("btn-relatorio").addEventListener("click", () => {
       <tbody>${linhasGrupo}</tbody>
     </table>
     <h3>Não conformidades encontradas (${r.naoConformes.length})</h3>
-    ${r.naoConformes.length ? `<p><strong>Por gravidade:</strong> ${r.porGravidade.grave} grave(s) · ${r.porGravidade.moderada} moderada(s) · ${r.porGravidade.leve} leve(s) — listadas da mais grave para a mais leve.<br><strong>Plano de ação:</strong> ${r.concluidas} correção(ões) concluída(s) · ${r.vencidas} com prazo vencido · ${r.semPrazo} sem prazo definido.</p>` : ""}
+    ${r.naoConformes.length ? `<p><strong>Por gravidade:</strong> ${r.porGravidade.grave} grave(s) · ${r.porGravidade.moderada} moderada(s) · ${r.porGravidade.leve} leve(s) — listadas da mais grave para a mais leve.<br><strong>Plano de ação:</strong> ${r.concluidas} correção(ões) concluída(s) · ${r.vencidas} com prazo vencido · ${r.vencemEm7Dias} vencendo nos próximos 7 dias · ${r.semPrazo} sem prazo definido.</p>` : ""}
     ${r.naoConformes.length
       ? `<ul>${r.naoConformes
-          .map((n) => `<li><strong>${n.nr}</strong> [${GRAVIDADES[n.gravidade]}] — ${escapar(n.texto)}${n.responsavel ? `<br><em>Responsável:</em> ${escapar(n.responsavel)}` : ""}${n.prazo ? `<br><em>Prazo:</em> ${formatarData(n.prazo)}${n.vencido ? " <strong>(vencido)</strong>" : ""}` : ""}${n.concluida ? `<br><em>Correção concluída.</em>` : ""}${n.obs ? `<br><em>Observação:</em> ${escapar(n.obs)}` : ""}</li>`)
+          .map((n) => `<li><strong>${n.nr}</strong> [${GRAVIDADES[n.gravidade]}] — ${escapar(n.texto)}${n.responsavel ? `<br><em>Responsável:</em> ${escapar(n.responsavel)}` : ""}${n.prazo ? `<br><em>Prazo:</em> ${formatarData(n.prazo)}${n.vencido ? " <strong>(vencido)</strong>" : n.proximo ? ` <strong>(${rotuloPrazoProximo(n)})</strong>` : ""}` : ""}${n.concluida ? `<br><em>Correção concluída.</em>` : ""}${n.obs ? `<br><em>Observação:</em> ${escapar(n.obs)}` : ""}</li>`)
           .join("")}</ul>`
       : "<p>Nenhuma não conformidade registrada. 🎉</p>"}`;
   document.getElementById("relatorio").hidden = false;
@@ -379,9 +397,9 @@ document.getElementById("btn-baixar").addEventListener("click", () => {
     "RESUMO POR NORMA",
     ...r.porGrupo.map((g) => `${g.nr}: ${g.conforme}/${g.total} conformes, ${g.nao} não conforme(s), ${g.na} N/A, ${g.pendente} pendente(s)`),
     "",
-    `NÃO CONFORMIDADES (${r.naoConformes.length}) — ${r.porGravidade.grave} grave(s), ${r.porGravidade.moderada} moderada(s), ${r.porGravidade.leve} leve(s); ${r.concluidas} correção(ões) concluída(s), ${r.vencidas} com prazo vencido, ${r.semPrazo} sem prazo definido`,
+    `NÃO CONFORMIDADES (${r.naoConformes.length}) — ${r.porGravidade.grave} grave(s), ${r.porGravidade.moderada} moderada(s), ${r.porGravidade.leve} leve(s); ${r.concluidas} correção(ões) concluída(s), ${r.vencidas} com prazo vencido, ${r.vencemEm7Dias} vencendo nos próximos 7 dias, ${r.semPrazo} sem prazo definido`,
     ...(r.naoConformes.length
-      ? r.naoConformes.map((n, i) => `${i + 1}. ${n.nr} [${GRAVIDADES[n.gravidade]}] — ${n.texto}${n.responsavel ? `\n   Responsável: ${n.responsavel}` : ""}${n.prazo ? `\n   Prazo: ${formatarData(n.prazo)}${n.vencido ? " (vencido)" : ""}` : ""}${n.concluida ? "\n   Correção concluída." : ""}${n.obs ? `\n   Observação: ${n.obs}` : ""}`)
+      ? r.naoConformes.map((n, i) => `${i + 1}. ${n.nr} [${GRAVIDADES[n.gravidade]}] — ${n.texto}${n.responsavel ? `\n   Responsável: ${n.responsavel}` : ""}${n.prazo ? `\n   Prazo: ${formatarData(n.prazo)}${n.vencido ? " (vencido)" : n.proximo ? ` (${rotuloPrazoProximo(n)})` : ""}` : ""}${n.concluida ? "\n   Correção concluída." : ""}${n.obs ? `\n   Observação: ${n.obs}` : ""}`)
       : ["Nenhuma não conformidade registrada."]),
   ];
   const blob = new Blob([linhas.join("\n")], { type: "text/plain;charset=utf-8" });
@@ -401,6 +419,7 @@ function escaparCsv(valor) {
 function situacaoPlano(n) {
   if (n.concluida) return "Concluída";
   if (n.vencido) return "Vencida";
+  if (n.proximo) return "Vence em breve";
   return n.prazo ? "Em aberto" : "Sem prazo";
 }
 
